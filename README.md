@@ -17,7 +17,7 @@ BandRoom is a web app that helps bands organize their practices, songs, and setl
 | ☁️ Google Cloud Run deployment | 🚧 In progress |
 | 🗓️ Member availability grid | ⏳ Sprint 2 |
 
-**Live app:** _coming soon_
+**Live app:** https://bandroom-frontend-53569477928.us-central1.run.app/
 
 ## 🛠️ Tech Stack
 
