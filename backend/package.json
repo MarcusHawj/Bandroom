@@ -1,0 +1,19 @@
+{
+  "name": "bandroom-backend",
+  "version": "1.0.0",
+  "description": "BandRoom API: songs, setlists, and practices",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "jest --runInBand"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^7.10.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  }
+}
