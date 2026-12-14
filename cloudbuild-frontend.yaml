@@ -1,0 +1,31 @@
+# _API_URL is the deployed backend URL (set it in the Cloud Build trigger,
+# or pass --substitutions=_API_URL=... from the GitHub Actions workflow).
+substitutions:
+  _API_URL: 'PASTE_BACKEND_URL_HERE'
+
+steps:
+  # Build the frontend Docker image with the backend URL baked in
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [
+      'build', '--build-arg', 'VITE_API_URL=${_API_URL}',
+      '-t', 'gcr.io/$PROJECT_ID/bandroom-frontend',
+      './frontend'
+    ]
+
+  # Push the image to the registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/bandroom-frontend']
+
+  # Deploy to Cloud Run
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args: [
+      'run', 'deploy', 'bandroom-frontend',
+      '--image', 'gcr.io/$PROJECT_ID/bandroom-frontend',
+      '--platform', 'managed',
+      '--region', 'us-central1',
+      '--allow-unauthenticated',
+      '--port', '80'
+    ]
+
+options:
+  logging: CLOUD_LOGGING_ONLY
