@@ -1,0 +1,93 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # Stage 1: Backend API tests
+  test-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend dependencies
+        working-directory: ./backend
+        run: npm ci
+      - name: Run backend tests
+        working-directory: ./backend
+        run: npm test
+
+  # Stage 2: Frontend component tests
+  test-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install frontend dependencies
+        working-directory: ./frontend
+        run: npm ci
+      - name: Run frontend tests
+        working-directory: ./frontend
+        run: npm test
+
+  # Stage 3: Build Docker images (only if all tests pass)
+  build-images:
+    needs: [ test-backend, test-frontend ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t bandroom-backend ./backend
+      - name: Build frontend image
+        run: docker build -t bandroom-frontend ./frontend
+
+  # Stage 4: Deploy to Cloud Run (pushes to main only, and only once GCP secrets are set)
+  deploy:
+    needs: build-images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      HAS_GCP_KEY: ${{ secrets.GCP_SA_KEY != '' }}
+    steps:
+      - name: Skip deploy (GCP secrets not configured yet)
+        if: env.HAS_GCP_KEY != 'true'
+        run: echo "GCP_SA_KEY is not set, so deployment was skipped. Add the secret to enable automatic deploys."
+
+      - name: Checkout code
+        if: env.HAS_GCP_KEY == 'true'
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        if: env.HAS_GCP_KEY == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Google Cloud SDK
+        if: env.HAS_GCP_KEY == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Deploy backend
+        if: env.HAS_GCP_KEY == 'true'
+        run: gcloud builds submit --config cloudbuild-backend.yaml .
+
+      - name: Deploy frontend with the backend URL
+        if: env.HAS_GCP_KEY == 'true'
+        run: |
+          API_URL=$(gcloud run services describe bandroom-backend --region us-central1 --format 'value(status.url)')
+          echo "Backend URL: $API_URL"
+          gcloud builds submit --config cloudbuild-frontend.yaml --substitutions=_API_URL=$API_URL .
