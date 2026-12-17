@@ -53,3 +53,17 @@ describe('Songs', () => {
     expect(screen.getByText('No songs yet. Add your first one above.')).toBeInTheDocument();
   });
 });
+
+describe('Songs polish', () => {
+  test('searches songs by title', () => {
+    render(<Songs songs={SONGS} onChange={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Search songs'), { target: { value: 'black' } });
+    expect(screen.getByText('Blackbird')).toBeInTheDocument();
+    expect(screen.queryByText('Wonderwall')).not.toBeInTheDocument();
+  });
+
+  test('shows how many songs are performance-ready', () => {
+    render(<Songs songs={SONGS} onChange={() => {}} />);
+    expect(screen.getByText('1 of 2 songs performance-ready')).toBeInTheDocument();
+  });
+});

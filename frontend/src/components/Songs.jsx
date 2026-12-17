@@ -8,6 +8,7 @@ export default function Songs({ songs, onChange }) {
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [message, setMessage] = useState('');
 
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
@@ -40,12 +41,18 @@ export default function Songs({ songs, onChange }) {
     });
   }
 
-  async function handleDelete(id) {
+  async function handleDelete(song) {
+    if (!window.confirm(`Delete "${song.title}"?`)) return;
+    const id = song.id;
     await api(`/api/songs/${id}`, { method: 'DELETE' });
     onChange();
   }
 
-  const visible = filter === 'all' ? songs : songs.filter((s) => s.status === filter);
+  const term = search.trim().toLowerCase();
+  const visible = songs
+    .filter((s) => filter === 'all' || s.status === filter)
+    .filter((s) => !term || s.title.toLowerCase().includes(term) || (s.notes || '').toLowerCase().includes(term));
+  const readyCount = songs.filter((s) => s.status === 'ready').length;
 
   return (
     <section className="panel">
@@ -73,6 +80,13 @@ export default function Songs({ songs, onChange }) {
 
       <div className="list-header">
         <h2>Song library ({visible.length})</h2>
+        <input
+          className="search"
+          placeholder="Search songs…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search songs"
+        />
         <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter by status">
           <option value="all">All songs</option>
           {Object.entries(STATUS_LABELS).map(([value, label]) => (
@@ -81,8 +95,17 @@ export default function Songs({ songs, onChange }) {
         </select>
       </div>
 
-      {visible.length === 0 ? (
+      {songs.length > 0 && (
+        <div className="progress" aria-label="Performance-ready progress">
+          <div className="progress-bar" style={{ width: `${(readyCount / songs.length) * 100}%` }} />
+          <span>{readyCount} of {songs.length} songs performance-ready</span>
+        </div>
+      )}
+
+      {songs.length === 0 ? (
         <p className="empty">No songs yet. Add your first one above.</p>
+      ) : visible.length === 0 ? (
+        <p className="empty">No songs match your search.</p>
       ) : (
         <ul className="list">
           {visible.map((song) => (
@@ -98,7 +121,7 @@ export default function Songs({ songs, onChange }) {
               </div>
               <div className="actions">
                 <button onClick={() => startEdit(song)}>Edit</button>
-                <button className="danger" onClick={() => handleDelete(song.id)}>Delete</button>
+                <button className="danger" onClick={() => handleDelete(song)}>Delete</button>
               </div>
             </li>
           ))}
