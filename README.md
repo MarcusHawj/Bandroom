@@ -1,142 +1,157 @@
 # 🎸 BandRoom
 
-BandRoom is a web app that helps bands organize their practices, songs, and setlists in one place, so nothing gets lost in group chats and voice memos.
+**Practices, songs, and setlists in one place.**
 
-![CI/CD Pipeline](https://github.com/MarcusHawj/bandroom/actions/workflows/ci-cd.yml/badge.svg)
+BandRoom is a web app that helps a band stay organized. Band members keep their song library, setlists, and practice schedule in one shared place instead of scattered across group chats, voice memos, and notes apps.
 
-## 🚦 Project Status: MVP (Sprint 1)
+**Live demo:** https://bandroom-frontend-53569477928.us-central1.run.app/
 
-| Feature | Status |
-|---|---|
-| 🎵 Song library: add, edit, delete songs with key, BPM, and notes | ✅ Done |
-| ✅ Song status (new / learning / performance-ready) with filtering | ✅ Done (pulled forward from Sprint 2) |
-| 📝 Setlist builder: create setlists, add, remove, and reorder songs | ✅ Done |
-| 📅 Practice scheduler: date, time, location, notes, sorted list | ✅ Done |
-| 🐳 Docker + Docker Compose | ✅ Done |
-| 🔁 GitHub Actions CI/CD (tests → Docker build → deploy) | ✅ Done |
-| ☁️ Google Cloud Run deployment | 🚧 In progress |
-| 🗓️ Member availability grid | ⏳ Sprint 2 |
+![CI](https://github.com/MarcusHawj/Bandroom/actions/workflows/ci-cd.yml/badge.svg)
 
-**Live app:** https://bandroom-frontend-53569477928.us-central1.run.app/
+---
 
-## 🛠️ Tech Stack
+## Why I built it
 
-| Layer | Technology |
-|---|---|
-| Frontend | React 18 + Vite |
-| Backend | Node.js + Express |
-| Database | Google Cloud Firestore (production), in-memory store (local dev and tests) |
-| Testing | Jest + Supertest (API), Vitest + React Testing Library (UI) |
-| Containers | Docker + Docker Compose |
-| CI/CD | GitHub Actions |
-| Hosting | Google Cloud Run (via Cloud Build) |
+I play drums, guitar, piano, and bass, and I've been in a band. Practice times get planned in group chats where messages get buried, song ideas sit in voice memos on different phones, and setlists end up on paper. BandRoom gives the band one shared place for all of it.
 
-## 📁 Project Structure
+This is a solo project, built for my Modern Technologies course to practice a full software workflow: planning in sprints, feature branches and pull requests, automated tests, containers, and CI/CD.
+
+---
+
+## Features
+
+| Area | What it does | Status |
+|---|---|---|
+| 🎵 **Songs** | Song library with key, tempo (BPM), notes, and a status of New, Learning, or Performance-ready. Filter by status. Add, edit, and delete songs. | ✅ Done |
+| 📝 **Setlists** | Build setlists from the song library and reorder them. | ✅ Done |
+| 📅 **Practices** | Schedule practices with date, time, location, and what to work on. | ✅ Done |
+| 🗓️ **Availability** | Weekly grid where each member marks when they're free, with suggested practice times. | 🔜 Planned (Sprint 2) |
+| 🐳 **Docker** | Frontend and backend each have a Dockerfile; `docker-compose.yml` runs both locally. | ✅ Done |
+| ⚙️ **CI** | GitHub Actions runs the tests and builds both Docker images on every push and pull request. | ✅ Done |
+| ☁️ **Cloud Run** | Frontend deployed on Google Cloud Run. | ✅ Deployed (frontend) |
+
+> Update this table as features ship so it always matches the live app.
+
+---
+
+## Tech stack
 
 ```
-bandroom/
+Browser ──► Frontend (React + Vite) ──► Backend API (Node.js + Express) ──► Database
+                                                                     (Firestore in production,
+                                                                      in-memory store locally)
+```
+
+- **Frontend:** React 18, Vite, served by nginx in its Docker image
+- **Backend:** Node.js, Express REST API with input validation (for example, a song needs a title and a positive BPM)
+- **Database:** Google Firestore in production; an in-memory store for local development
+- **Testing:** Jest + Supertest (backend), Vitest + React Testing Library (frontend)
+- **DevOps:** Docker, Docker Compose, GitHub Actions, Google Cloud Build, Google Cloud Run
+- **Planning:** Jira and Confluence (sprints and documentation)
+
+---
+
+## Tests
+
+16 automated tests:
+
+- **11 backend API tests** (Jest + Supertest) in `backend/test/api.test.js`
+- **5 frontend component tests** (Vitest + React Testing Library) in `frontend/src/test/`
+
+Run them:
+
+```bash
+# backend
+cd backend
+npm install
+npm test
+
+# frontend
+cd frontend
+npm install
+npm test
+```
+
+> Check these commands against the `scripts` section of each `package.json` and fix them if they differ.
+
+---
+
+## Run it locally
+
+**With Docker (both services):**
+
+```bash
+git clone https://github.com/MarcusHawj/Bandroom.git
+cd Bandroom
+docker compose up --build
+```
+
+Then open the frontend at the port shown in `docker-compose.yml`.
+
+**Without Docker:**
+
+```bash
+# terminal 1 - backend
+cd backend
+npm install
+npm start
+
+# terminal 2 - frontend
+cd frontend
+npm install
+npm run dev
+```
+
+Locally the backend uses an in-memory store, so data resets when the server restarts. Set the Firestore credentials (see below) to use the real database.
+
+---
+
+## Project structure
+
+```
+Bandroom/
 ├── backend/
-│   ├── src/
-│   │   ├── app.js        # Express routes for songs, setlists, practices
-│   │   ├── store.js      # Storage layer (memory or Firestore)
-│   │   └── server.js     # Entry point
-│   ├── test/api.test.js  # API tests
+│   ├── src/ (app.js, store.js, server.js)
+│   ├── test/api.test.js
 │   └── Dockerfile
 ├── frontend/
-│   ├── src/
-│   │   ├── App.jsx       # Tabs: Songs, Setlists, Practices
-│   │   ├── api.js        # API helper (uses VITE_API_URL)
-│   │   ├── components/   # Songs, Setlists, Practices
-│   │   └── test/         # Component tests
-│   └── Dockerfile        # Multi-stage build served by nginx
+│   ├── src/ (App.jsx, api.js, components/, test/)
+│   └── Dockerfile        (multi-stage, served by nginx)
 ├── docker-compose.yml
 ├── cloudbuild-backend.yaml
 ├── cloudbuild-frontend.yaml
 └── .github/workflows/ci-cd.yml
 ```
 
-## 🚀 Getting Started
+---
 
-### Option 1: Docker (recommended)
-Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+## CI/CD and deployment
 
-```bash
-git clone https://github.com/MarcusHawj/bandroom.git
-cd bandroom
-docker compose up --build
-```
+On every push and pull request, the GitHub Actions workflow in `.github/workflows/ci-cd.yml` runs the backend and frontend tests and builds both Docker images.
 
-- App: http://localhost:3000
-- API: http://localhost:5000/api/health
+Deployment to Google Cloud Run runs from `main` once these repository secrets are set: `GCP_SA_KEY` and `GCP_PROJECT_ID`. The Cloud Build configs (`cloudbuild-backend.yaml`, `cloudbuild-frontend.yaml`) build and deploy each service.
 
-Locally, the backend uses an in-memory store, so data resets when the container restarts.
+> Keep this section accurate: say exactly which service is deployed and how (automatic from the workflow, or manual with Cloud Build).
 
-### Option 2: Run without Docker
-Requires Node.js 20+.
+---
 
-```bash
-# Terminal 1: backend
-cd backend
-npm install
-npm start
+## How I worked
 
-# Terminal 2: frontend
-cd frontend
-npm install
-npm run dev
-```
+- **Sprints:** Sprint 1 (MVP) is done. CI/CD and further features follow in later sprints.
+- **Workflow:** each feature was built on its own branch and merged with a pull request.
+- **Docs:** planning and technical decisions are in Jira and Confluence.
 
-### Running tests
-```bash
-cd backend && npm test    # 11 API tests
-cd frontend && npm test   # 5 component tests
-```
+---
 
-## 🔌 API Endpoints
+## Use of AI tools
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/health` | Health check |
-| GET / POST | `/api/songs` | List or create songs |
-| PUT / DELETE | `/api/songs/:id` | Update or delete a song |
-| GET / POST | `/api/setlists` | List or create setlists |
-| PUT / DELETE | `/api/setlists/:id` | Rename, reorder, or delete a setlist |
-| GET / POST | `/api/practices` | List (sorted by date) or create practices |
-| DELETE | `/api/practices/:id` | Cancel a practice |
+I used Claude and GitHub Copilot to help write code, tests, and documentation. I reviewed everything they produced, and changes had to pass the automated tests before merging.
 
-## ☁️ Deployment
+---
 
-Both services deploy to **Google Cloud Run** with Cloud Build:
+## Roadmap
 
-1. `cloudbuild-backend.yaml` builds the API image and deploys `bandroom-backend` with `STORAGE=firestore`.
-2. `cloudbuild-frontend.yaml` builds the React app with the backend URL (`_API_URL` substitution) and deploys `bandroom-frontend`.
-
-The GitHub Actions workflow runs tests and builds both Docker images on every push and pull request. On pushes to `main`, it deploys automatically once the `GCP_SA_KEY` and `GCP_PROJECT_ID` repository secrets are set.
-
-## 🌿 Git Workflow
-
-Each feature was built on its own branch and merged into `main` through a pull request:
-
-- `feature/backend-api`: Express API and API tests
-- `feature/frontend-ui`: React UI and component tests
-- `feature/docker-deploy`: Dockerfiles, Docker Compose, Cloud Build configs
-- `feature/ci-pipeline`: GitHub Actions workflow
-- `docs/readme-mvp`: this README
-
-## 🤖 AI Tool Usage
-
-AI tools were used throughout development, and all AI-generated code was reviewed and tested before merging.
-
-| Tool | What it was used for |
-|---|---|
-| **Claude (Anthropic)** | Generated the Express API, the storage layer (memory and Firestore), React components, CSS, Jest and Vitest tests, Dockerfiles, Cloud Build configs, the GitHub Actions workflow, and this README. Also used to plan the project's epics and user stories and to troubleshoot earlier course assignments (GCP permissions, Cloud Build triggers, CI failures). |
-| **GitHub Copilot** | Code suggestions and explanations while reviewing and editing code. |
-
-**How AI was used effectively:**
-- Work was broken into the same user stories planned in Jira, and each was built and tested separately.
-- Every feature includes automated tests, so AI-generated code had to pass the test suite before merging.
-- Lessons from earlier assignments shaped the design. For example, SQLite data was lost on Cloud Run in Assignment 6, so this project uses Firestore for persistent storage.
-
-## 📋 Project Planning
-- Jira board: https://csp-team-ci2bg7uo.atlassian.net/jira/software/projects/BAN/pages?atlOrigin=eyJpIjoiODJlNGZkOTFjNDY2NDZiNWFkZDAwYmE3NTE5M2Y3YjkiLCJwIjoiaiJ9
-- Confluence docs: https://csp-team-ci2bg7uo.atlassian.net/wiki/spaces/BandRoom/overview
+- [ ] Member availability grid and best-time suggestions
+- [ ] Deploy the backend and connect it to Firestore in production
+- [ ] Authentication so each band has its own private space
+- [ ] More tests as features are added
