@@ -3,11 +3,13 @@ import { api } from './api';
 import Songs from './components/Songs';
 import Setlists from './components/Setlists';
 import Practices from './components/Practices';
+import Availability from './components/Availability';
 
 const TABS = [
   { id: 'songs', label: '🎵 Songs' },
   { id: 'setlists', label: '📝 Setlists' },
   { id: 'practices', label: '📅 Practices' },
+  { id: 'availability', label: '🗓️ Availability' },
 ];
 
 export default function App() {
@@ -53,6 +55,7 @@ export default function App() {
         {tab === 'songs' && <Songs songs={songs} onChange={loadSongs} />}
         {tab === 'setlists' && <Setlists songs={songs} />}
         {tab === 'practices' && <Practices />}
+        {tab === 'availability' && <Availability />}
       </main>
     </div>
   );

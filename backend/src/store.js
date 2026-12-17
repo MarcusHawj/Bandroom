@@ -5,7 +5,7 @@
 const crypto = require('crypto');
 
 function createMemoryStore() {
-  const collections = { songs: new Map(), setlists: new Map(), practices: new Map() };
+  const collections = { songs: new Map(), setlists: new Map(), practices: new Map(), members: new Map() };
   return {
     async list(name) {
       return [...collections[name].values()];
