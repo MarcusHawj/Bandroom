@@ -40,9 +40,14 @@ export default function Practices() {
   }
 
   async function handleDelete(id) {
+    if (!window.confirm('Cancel this practice?')) return;
     await api(`/api/practices/${id}`, { method: 'DELETE' });
     load();
   }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = practices.filter((p) => p.date >= today);
+  const past = practices.filter((p) => p.date < today);
 
   return (
     <section className="panel">
@@ -59,11 +64,11 @@ export default function Practices() {
       </form>
 
       <h2>Upcoming practices</h2>
-      {practices.length === 0 ? (
-        <p className="empty">No practices scheduled.</p>
+      {upcoming.length === 0 ? (
+        <p className="empty">No practices scheduled. Try the Availability tab to find a time that works for everyone.</p>
       ) : (
         <ul className="list">
-          {practices.map((p) => (
+          {upcoming.map((p) => (
             <li key={p.id} className="card item">
               <div>
                 <strong>{formatDate(p.date, p.time)}</strong>
@@ -77,6 +82,8 @@ export default function Practices() {
           ))}
         </ul>
       )}
+
+      {past.length > 0 && <p className="meta">{past.length} past practice{past.length === 1 ? '' : 's'} hidden.</p>}
     </section>
   );
 }
