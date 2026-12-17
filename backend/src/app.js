@@ -4,6 +4,29 @@ const cors = require('cors');
 
 const STATUSES = ['new', 'learning', 'ready'];
 
+// Availability grid: 7 days x 6 two-hour blocks (10:00-22:00).
+// A slot id looks like "Mon-18" (Monday, 18:00-20:00).
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const HOURS = [10, 12, 14, 16, 18, 20];
+const VALID_SLOTS = new Set(DAYS.flatMap((d) => HOURS.map((h) => `${d}-${h}`)));
+
+function validSlots(slots) {
+  return Array.isArray(slots) && slots.every((s) => VALID_SLOTS.has(s));
+}
+
+// Returns slots where every member is free, plus slots where all but one are free.
+function computeBestTimes(members) {
+  if (members.length === 0) return { everyone: [], allButOne: [] };
+  const counts = {};
+  for (const m of members) {
+    for (const slot of new Set(m.slots || [])) counts[slot] = (counts[slot] || 0) + 1;
+  }
+  const order = [...VALID_SLOTS];
+  const everyone = order.filter((s) => counts[s] === members.length);
+  const allButOne = members.length > 1 ? order.filter((s) => counts[s] === members.length - 1) : [];
+  return { everyone, allButOne, counts };
+}
+
 function createApp(store) {
   const app = express();
   app.use(cors());
@@ -134,6 +157,59 @@ function createApp(store) {
     } catch (err) { next(err); }
   });
 
+  // ---------- Members & availability ----------
+  app.get('/api/members', async (req, res, next) => {
+    try {
+      const members = await store.list('members');
+      members.sort((a, b) => a.name.localeCompare(b.name));
+      res.json(members);
+    } catch (err) { next(err); }
+  });
+
+  app.post('/api/members', async (req, res, next) => {
+    try {
+      const { name, instrument = '', slots = [] } = req.body;
+      if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required' });
+      if (!validSlots(slots)) return res.status(400).json({ error: 'Invalid availability slots' });
+      res.status(201).json(await store.create('members', { name: name.trim(), instrument, slots }));
+    } catch (err) { next(err); }
+  });
+
+  app.put('/api/members/:id', async (req, res, next) => {
+    try {
+      const updates = {};
+      if (req.body.name !== undefined) {
+        if (!String(req.body.name).trim()) return res.status(400).json({ error: 'Name is required' });
+        updates.name = req.body.name.trim();
+      }
+      if (req.body.instrument !== undefined) updates.instrument = req.body.instrument;
+      if (req.body.slots !== undefined) {
+        if (!validSlots(req.body.slots)) return res.status(400).json({ error: 'Invalid availability slots' });
+        updates.slots = [...new Set(req.body.slots)];
+      }
+      const member = await store.update('members', req.params.id, updates);
+      if (!member) return res.status(404).json({ error: 'Member not found' });
+      res.json(member);
+    } catch (err) { next(err); }
+  });
+
+  app.delete('/api/members/:id', async (req, res, next) => {
+    try {
+      const removed = await store.remove('members', req.params.id);
+      if (!removed) return res.status(404).json({ error: 'Member not found' });
+      res.status(204).end();
+    } catch (err) { next(err); }
+  });
+
+  // Best practice times based on everyone's availability
+  app.get('/api/availability/best', async (req, res, next) => {
+    try {
+      const members = await store.list('members');
+      const { everyone, allButOne, counts } = computeBestTimes(members);
+      res.json({ memberCount: members.length, everyone, allButOne, counts: counts || {} });
+    } catch (err) { next(err); }
+  });
+
   // Error handler
   app.use((err, req, res, next) => {
     console.error(err);
@@ -143,4 +219,4 @@ function createApp(store) {
   return app;
 }
 
-module.exports = { createApp };
+module.exports = { createApp, computeBestTimes, DAYS, HOURS };
