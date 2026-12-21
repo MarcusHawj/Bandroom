@@ -42,7 +42,7 @@ button.danger { color: var(--danger); }
 .badge.ready { color: #7fd48a; }
 .list-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .setlist { display: flex; flex-direction: column; gap: 12px; }
-.setlist-songs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.setlist-songs { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .setlist-songs li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .empty { color: var(--muted); margin: 0; }
 .error { color: var(--danger); margin: 0; }
@@ -69,3 +69,10 @@ button.chip { padding: 6px 12px; }
 .cell.all { background: #7fd48a; border-color: #7fd48a; color: #10210f; font-weight: 700; }
 .best-time { align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
 .card > h2 + .list, .card > h2 + .empty { margin-top: 12px; }
+.form > button.primary { align-self: flex-start; }
+.search { flex: 1 1 160px; max-width: 260px; }
+.progress { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 999px; height: 28px; overflow: hidden; }
+.progress-bar { position: absolute; inset: 0 auto 0 0; background: #2f5a35; transition: width 0.3s ease; }
+.progress span { position: relative; display: block; text-align: center; line-height: 26px; font-size: 0.85rem; }
+.warn { color: var(--accent); }
+.num { color: var(--muted); display: inline-block; min-width: 1.6em; }
